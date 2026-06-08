@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Тест из личного банка{% endblock %}
+{% block content %}
+<div class="min-h-screen" style="background-color: #f7e9e3;">
+    {% include '_navbar.html' %}
+    <div class="p-8 pt-16 max-w-2xl mx-auto">
+        <h1 class="text-4xl font-bold text-black mb-8 text-center">Тест из личного банка</h1>
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <p class="mb-4 text-gray-700">У вас <strong>{{ question_count }}</strong> личных вопросов.</p>
+            <div class="mb-4">
+               <label class="block font-bold mb-2">Тема (опционально):</label>
+                <select name="topic_id" class="w-full border rounded p-2">
+                    <option value="">-- Все темы --</option>
+                    {% for topic in topics %}
+                    <option value="{{ topic.id }}">{{ topic.name }} ({{ topic.class_name }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <form method="POST">
+                <div class="mb-4">
+                    <label class="block font-bold mb-2">Количество вопросов в тесте:</label>
+                    <input type="number" name="num_questions" value="5" min="1" max="{{ question_count }}" class="w-full border rounded p-2" required>
+                </div>
+                <button type="submit" class="w-full bg-brand-red text-white py-3 rounded-full text-lg">Начать тест</button>
+            </form>
+            <div class="mt-4 text-center">
+                <a href="{{ url_for('admin_bp.add_question_page') }}" class="text-brand-red hover:underline">Создать новый личный вопрос</a>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    const topicSelect = document.querySelector('select[name="topic_id"]');
+    const numInput = document.querySelector('input[name="num_questions"]');
+    const totalCount = {{ question_count }};
+
+    function updateMaxQuestions() {
+        const topicId = topicSelect.value;
+        if (!topicId) {
+            numInput.max = totalCount;
+            if (parseInt(numInput.value) > totalCount) numInput.value = totalCount;
+            return;
+        }
+        fetch(`/api/private-questions-count?topic_id=${topicId}`)
+            .then(response => response.json())
+            .then(data => {
+                numInput.max = data.count;
+                if (parseInt(numInput.value) > data.count) {
+                    numInput.value = data.count;
+                }
+            });
+    }
+
+    topicSelect.addEventListener('change', updateMaxQuestions);
+    updateMaxQuestions(); // initial
+</script>
+{% endblock %}

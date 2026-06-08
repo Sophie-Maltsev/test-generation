@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Рейтинги - EngLes{% endblock %}
+
+{% block content %}
+<div class="bg-brand-beige font-cormorant min-h-screen">
+    {% include '_navbar.html' %}
+
+    <div class="container mx-auto px-4 py-8 pt-16">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl md:text-5xl font-bold text-black mb-4">Рейтинги пользователей</h1>
+                <p class="text-xl text-gray-700">Выберите категорию для просмотра ТОПа</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 mb-12">
+                <a href="{{ url_for('rating_bp.rating_tests_count_page') }}" 
+                   class="group bg-white rounded-2xl shadow-lg p-8 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-2 border-2 border-transparent hover:border-brand-red/20">
+                    <div class="w-24 h-24 mx-auto mb-6 relative">
+                        <div class="w-full h-full bg-gradient-to-br from-brand-red to-red-800 rounded-full flex items-center justify-center text-white text-5xl font-bold shadow-lg group-hover:scale-110 transition-transform duration-300">
+                            1
+                        </div>
+                        <div class="absolute -top-2 -right-2 w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-md">
+                            🏆
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-black mb-4">По количеству тестов</h3>
+                    <p class="text-gray-600 mb-6">Топ пользователей по общему количеству пройденных тестов</p>
+                    <span class="inline-block bg-brand-red/10 text-brand-red px-4 py-2 rounded-full text-sm font-medium group-hover:bg-brand-red group-hover:text-white transition-colors">
+                        Смотреть рейтинг →
+                    </span>
+                </a>
+
+                <a href="{{ url_for('rating_bp.rating_avg_score_page') }}" 
+                   class="group bg-white rounded-2xl shadow-lg p-8 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-2 border-2 border-transparent hover:border-brand-red/20">
+                    <div class="w-24 h-24 mx-auto mb-6">
+                        <div class="w-full h-full bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-full flex items-center justify-center text-white text-5xl font-bold shadow-lg group-hover:scale-110 transition-transform duration-300">
+                            ★
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-black mb-4">По средней оценке</h3>
+                    <p class="text-gray-600 mb-6">Топ пользователей по среднему баллу за все пройденные тесты</p>
+                    <span class="inline-block bg-brand-red/10 text-brand-red px-4 py-2 rounded-full text-sm font-medium group-hover:bg-brand-red group-hover:text-white transition-colors">
+                        Смотреть рейтинг →
+                    </span>
+                </a>
+
+                <a href="{{ url_for('rating_bp.rating_speed_details_page') }}" 
+                   class="group bg-white rounded-2xl shadow-lg p-8 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-2 border-2 border-transparent hover:border-brand-red/20">
+                    <div class="w-24 h-24 mx-auto mb-6">
+                        <div class="w-full h-full bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white text-5xl font-bold shadow-lg group-hover:scale-110 transition-transform duration-300">
+                            ⚡
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-black mb-4">По скорости</h3>
+                    <p class="text-gray-600 mb-6">Топ самых быстрых пользователей по времени прохождения тестов</p>
+                    <span class="inline-block bg-brand-red/10 text-brand-red px-4 py-2 rounded-full text-sm font-medium group-hover:bg-brand-red group-hover:text-white transition-colors">
+                        Смотреть рейтинг →
+                    </span>
+                </a>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-lg p-8">
+                <h3 class="text-2xl font-bold text-black mb-6 text-center">Как работает рейтинговая система?</h3>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="text-center p-4">
+                        <div class="w-12 h-12 bg-brand-red/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-brand-red text-xl">📊</span>
+                        </div>
+                        <h4 class="font-bold text-black mb-2">Объективность</h4>
+                        <p class="text-gray-600 text-sm">Рейтинги обновляются в реальном времени на основе фактических результатов</p>
+                    </div>
+                    <div class="text-center p-4">
+                        <div class="w-12 h-12 bg-brand-red/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-brand-red text-xl">🔄</span>
+                        </div>
+                        <h4 class="font-bold text-black mb-2">Актуальность</h4>
+                        <p class="text-gray-600 text-sm">Данные обновляются после каждого пройденного теста</p>
+                    </div>
+                    <div class="text-center p-4">
+                        <div class="w-12 h-12 bg-brand-red/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-brand-red text-xl">🎯</span>
+                        </div>
+                        <h4 class="font-bold text-black mb-2">Мотивация</h4>
+                        <p class="text-gray-600 text-sm">Соревнуйтесь с другими пользователями для улучшения своих результатов</p>
+                    </div>
+                </div>
+            </div>
+
+            {% if not session.user_id %}
+            <div class="mt-8 text-center">
+                <div class="bg-gradient-to-r from-brand-red to-red-700 rounded-2xl p-8 text-white">
+                    <h3 class="text-2xl font-bold mb-4">Хотите попасть в ТОП?</h3>
+                    <p class="mb-6 opacity-90">Регистрируйтесь и начните проходить тесты прямо сейчас!</p>
+                    <a href="{{ url_for('auth_bp.register_page') }}" 
+                       class="inline-block bg-white text-brand-red px-8 py-3 rounded-full text-lg font-bold hover:bg-gray-100 transition-colors">
+                        Присоединиться
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

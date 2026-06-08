@@ -1,0 +1,54 @@
+{% if session.user_id %}
+    <div class="user-widget flex items-center space-x-3 rounded-full px-4 py-2 shadow-lg">
+        <div class="text-right">
+            <p class="text-white text-lg font-bold leading-tight">{{ session.username }}</p>
+            <p class="text-white/80 text-sm">{{ get_user_rank(session.user_id) }}</p>
+        </div>
+        <div class="flex-shrink-0">
+            {% if session.avatar_filename %}
+                <img src="{{ url_for('static', filename='avatars/' + session.avatar_filename) }}" 
+                     class="w-10 h-10 rounded-full border-2 border-white object-cover shadow-sm">
+            {% else %}
+                <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center text-white text-lg font-bold shadow-sm">
+                    {{ session.username[0] if session.username else 'U' }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="mt-2 text-right space-y-1">
+        <a href="{{ url_for('auth_bp.profile_page') }}" class="inline-block text-white bg-primary-dark px-3 py-1 rounded-full text-sm hover:bg-opacity-80">Личный кабинет →</a>
+        <a href="{{ url_for('admin_bp.add_question_page') }}" class="inline-block text-white bg-primary-dark px-3 py-1 rounded-full text-sm">+ Добавить вопрос</a>
+        {% if session.role == 'admin' %}
+        <div class="relative inline-block text-left">
+            <button id="moderationDropdownBtn" class="inline-block text-white bg-primary-dark px-3 py-1 rounded-full text-sm">Модерация ▼</button>
+            <div id="moderationDropdown" class="absolute right-0 mt-1 hidden bg-white rounded-md shadow-lg z-50 w-40">
+                <a href="{{ url_for('admin_bp.moderation_questions_page') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">📝 Вопросы</a>
+                <a href="{{ url_for('admin_bp.moderation_topics_page') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">📚 Темы</a>
+                <a href="{{ url_for('admin_bp.moderation_reports_page') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">⚠️ Жалобы</a>
+                <a href="{{ url_for('admin_bp.users_list_page') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">👥 Пользователи</a>
+            </div>
+        </div>
+        <script>
+            (function() {
+                var btn = document.getElementById('moderationDropdownBtn');
+                if (btn) {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        var dropdown = document.getElementById('moderationDropdown');
+                        if (dropdown) dropdown.classList.toggle('hidden');
+                    });
+                    document.addEventListener('click', function() {
+                        var dropdown = document.getElementById('moderationDropdown');
+                        if (dropdown) dropdown.classList.add('hidden');
+                    });
+                }
+            })();
+        </script>
+        {% endif %}
+    </div>
+{% else %}
+    <div class="flex items-center space-x-4">
+        <a href="{{ url_for('auth_bp.login_page') }}" class="bg-white text-primary-dark px-6 py-2 rounded-full text-lg font-medium shadow-md hover:shadow-lg transition">Вход</a>
+        <a href="{{ url_for('auth_bp.register_page') }}" class="bg-white text-primary-dark px-6 py-2 rounded-full text-lg font-medium shadow-md hover:shadow-lg transition">Регистрация</a>
+    </div>
+{% endif %}

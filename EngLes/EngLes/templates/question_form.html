@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}{{ form_title }}{% endblock %}
+{% block content %}
+<div class="min-h-screen" style="background-color: #f7e9e3;">
+    {% include '_navbar.html' %}
+
+    <div class="p-8 pt-16">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-[48px] leading-[58px] text-black mb-8">{{ form_title }}</h1>
+            
+            <form method="POST" class="bg-white rounded-lg shadow-lg p-6">
+                <div class="mb-6">
+                    <label class="block text-[24px] leading-[29px] text-black mb-2">Текст вопроса:</label>
+                    <textarea name="question_text" 
+                              required 
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg text-[18px] min-h-[100px]"
+                              placeholder="Введите текст вопроса">{{ question.question_text if question else '' }}</textarea>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-[24px] leading-[29px] text-black mb-2">Тема:</label>
+                    <select name="topic_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-[18px] bg-white">
+                        <option value="">-- Выберите тему --</option>
+                        {% if topics_grouped %}
+                            {% for class_name, class_topics in topics_grouped.items() %}
+                                <optgroup label="{{ class_name }}">
+                                    {% for topic in class_topics %}
+                                        <option value="{{ topic.id }}" {% if question and question.topic_id == topic.id %}selected{% endif %}>
+                                            {{ topic.name }}
+                                        </option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endfor %}
+                        {% else %}
+                            <option value="" disabled>Нет доступных тем. Сначала создайте тему в разделе управления темами.</option>
+                        {% endif %}
+                    </select>
+                    {% if not topics_grouped %}
+                        <p class="text-sm text-red-600 mt-2">
+                            ⚠️ Нет тем. <a href="{{ url_for('admin_bp.manage_topics_page') }}" class="underline">Создайте тему</a> перед добавлением вопроса.
+                        </p>
+                    {% endif %}
+                </div>
+
+                <div class="mb-6 p-3 bg-gray-50 rounded-lg">
+                    <label class="flex items-center cursor-pointer">
+                        <input type="checkbox" name="is_private" value="1" class="mr-3 w-5 h-5">
+                        <span class="text-[20px] text-black">Личный вопрос (только для меня, не требует модерации)</span>
+                    </label>
+                    <p class="text-sm text-gray-500 mt-1 ml-8">Личные вопросы видны только вам и сразу доступны для тестов.</p>
+                </div>
+
+                <h3 class="text-[32px] leading-[39px] text-black mb-4">Ответы (минимум 2, максимум 4):</h3>
+                <div id="answers-container" class="space-y-4 mb-6">
+                    {% set ans_count = (question.answers|length if question and question.answers else 2) %}
+                    {% for i in range(ans_count) %}
+                    <div class="answer-group p-4 border border-gray-300 rounded-lg">
+                        <label class="block text-[20px] leading-[24px] text-black mb-2">Ответ {{ i+1 }}:</label>
+                        <input type="text" 
+                               name="answer_text_{{ i }}" 
+                               value="{{ question.answers[i].answer_text if question and question.answers and i < question.answers|length else '' }}" 
+                               required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg text-[18px] mb-2">
+                        <div class="flex items-center">
+                            <input type="checkbox" 
+                                   name="correct_answers" 
+                                   value="{{ i }}" 
+                                   id="correct_answer_{{ i }}"
+                                   {% if question and question.answers and i < question.answers|length and question.answers[i].is_correct %}checked{% endif %}
+                                   class="mr-2">
+                            <label for="correct_answer_{{ i }}" class="text-[18px] text-black">Правильный ответ</label>
+                            {% if i >= 2 %}
+                            <button type="button" 
+                                    class="ml-auto bg-red-500 text-white px-3 py-1 rounded text-[14px] hover:bg-red-600"
+                                    onclick="removeAnswer(this)">
+                                Удалить ответ
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <input type="hidden" id="answer_count" name="answer_count" value="{{ ans_count }}">
+                
+                <button type="button" 
+                        id="add-answer-btn"
+                        class="bg-brand-khaki border border-black/45 rounded-[50px] px-6 py-3 text-[18px] text-black hover:bg-opacity-80 mb-6">
+                    Добавить вариант ответа (макс. 4)
+                </button>
+                
+                <div class="flex space-x-4">
+                    <button type="submit" 
+                            class="bg-brand-red text-white rounded-[50px] px-8 py-4 text-[20px] hover:bg-opacity-80">
+                        Сохранить вопрос
+                    </button>
+                    <a href="{{ url_for('admin_bp.manage_questions_page') }}" 
+                       class="bg-gray-300 rounded-[50px] px-8 py-4 text-[20px] text-black hover:bg-gray-400">
+                        Отмена
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const addAnswerBtn = document.getElementById('add-answer-btn');
+    const answersContainer = document.getElementById('answers-container');
+    const answerCountInput = document.getElementById('answer_count');
+
+    function updateAnswerCount() {
+        let currentAnswers = answersContainer.getElementsByClassName('answer-group').length;
+        answerCountInput.value = currentAnswers;
+        if (currentAnswers >= 4) {
+            addAnswerBtn.style.display = 'none';
+        } else {
+            addAnswerBtn.style.display = 'block';
+        }
+    }
+    
+    window.removeAnswer = function(button) {
+        let currentAnswers = answersContainer.getElementsByClassName('answer-group').length;
+        if (currentAnswers > 2) {
+            button.closest('.answer-group').remove();
+            updateAnswerCount();
+            const groups = answersContainer.getElementsByClassName('answer-group');
+            for (let i = 0; i < groups.length; i++) {
+                const label = groups[i].querySelector('label:first-of-type');
+                const input = groups[i].querySelector('input[type="text"]');
+                const checkbox = groups[i].querySelector('input[type="checkbox"]');
+                
+                if (label) label.textContent = `Ответ ${i + 1}:`;
+                if (input) input.name = `answer_text_${i}`;
+                if (checkbox) {
+                    checkbox.value = i;
+                    checkbox.id = `correct_answer_${i}`;
+                    const checkLabel = groups[i].querySelector(`label[for="correct_answer_${i+1}"]`);
+                    if (checkLabel) checkLabel.htmlFor = `correct_answer_${i}`;
+                }
+            }
+        } else {
+            alert('Для вопроса должно быть как минимум два варианта ответа.');
+        }
+    }
+
+    if (addAnswerBtn) {
+        addAnswerBtn.addEventListener('click', function() {
+            let currentAnswers = answersContainer.getElementsByClassName('answer-group').length;
+            if (currentAnswers < 4) {
+                const newAnswerIndex = currentAnswers;
+                const newAnswerDiv = document.createElement('div');
+                newAnswerDiv.classList.add('answer-group', 'p-4', 'border', 'border-gray-300', 'rounded-lg');
+                newAnswerDiv.innerHTML = `
+                    <label class="block text-[20px] leading-[24px] text-black mb-2">Ответ ${newAnswerIndex + 1}:</label>
+                    <input type="text" name="answer_text_${newAnswerIndex}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-[18px] mb-2">
+                    <div class="flex items-center">
+                        <input type="checkbox" name="correct_answers" value="${newAnswerIndex}" id="correct_answer_${newAnswerIndex}" class="mr-2">
+                        <label for="correct_answer_${newAnswerIndex}" class="text-[18px] text-black">Правильный ответ</label>
+                        <button type="button" class="ml-auto bg-red-500 text-white px-3 py-1 rounded text-[14px] hover:bg-red-600" onclick="removeAnswer(this)">
+                            Удалить ответ
+                        </button>
+                    </div>
+                `;
+                answersContainer.appendChild(newAnswerDiv);
+                updateAnswerCount();
+            }
+        });
+    }
+    updateAnswerCount();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Главная - Генератор Тестов{% endblock %}
+{% block content %}
+<div class="min-h-screen" style="background-color: #f7e9e3; font-family: 'Gentium Plus', serif;">
+    {% include '_navbar.html' %}
+
+    <div class="container mx-auto px-4 py-12 pt-16">
+        <div class="max-w-4xl mx-auto text-center">
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="bg-white rounded-xl shadow-md p-6 text-left">
+                    <h2 class="text-3xl font-bold text-primary-dark mb-4 font-cormorant">Основные возможности:</h2>
+                    <ul class="space-y-3 text-lg text-gray-700">
+                        <li>• Управление банком вопросов: добавляйте, редактируйте и удаляйте вопросы.</li>
+                        <li>• Генерация и прохождение теста: создайте новый тест на основе существующих вопросов и проверьте свои знания.</li>
+                    </ul>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-md p-6 text-left">
+                    <h2 class="text-3xl font-bold text-primary-dark mb-4 font-cormorant">Быстрый старт:</h2>
+                    <div class="space-y-4">
+                        <a href="{{ url_for('admin_bp.manage_questions_page') }}" 
+                           class="block bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-full px-6 py-3 text-lg text-center transition">
+                            Управление вопросами
+                        </a>
+                        <a href="{{ url_for('quiz_bp.start_new_test_page') }}" 
+                           class="block bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-full px-6 py-3 text-lg text-center transition">
+                            Начать тест
+                        </a>
+                        {% if session.user_id %}
+                        <a href="{{ url_for('quiz_bp.private_test_page') }}" 
+                           class="block bg-primary-teal hover:bg-opacity-80 text-primary-dark rounded-full px-6 py-3 text-lg text-center transition">
+                            Личный тест (только мои вопросы)
+                        </a>
+                        {% endif %}
+                        {% if not session.user_id %}
+                        <a href="{{ url_for('auth_bp.register_page') }}" 
+                           class="block bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-full px-6 py-3 text-lg text-center transition">
+                            Зарегистрироваться
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if session.user_id %}
+            <div class="bg-white rounded-xl shadow-md p-6 mt-8 text-center">
+                <p class="text-xl text-gray-700">
+                    Вы вошли как: <span class="font-bold text-primary-dark">{{ session.username }}</span>
+                </p>
+                <a href="{{ url_for('auth_bp.profile_page') }}" 
+                   class="inline-block mt-4 bg-primary-teal text-primary-dark rounded-full px-6 py-3 text-lg hover:bg-opacity-80 transition">
+                    Перейти в личный кабинет
+                </a>
+            </div>
+            {% endif %}
+
+            {% if not session.user_id and session.last_anonymous_result %}
+            <div class="bg-white rounded-xl shadow-md p-6 mt-8 text-center">
+                <h3 class="text-2xl font-bold text-primary-dark mb-4">Ваш последний результат:</h3>
+                <p class="text-lg text-gray-700">
+                    Тест #{{ session.last_anonymous_result.test_instance_id }}: 
+                    {{ session.last_anonymous_result.score }}/{{ session.last_anonymous_result.total_questions_in_test }}
+                    ({{ (session.last_anonymous_result.score / session.last_anonymous_result.total_questions_in_test * 100) | round(1) }}%)
+                </p>
+                <p class="text-sm text-gray-500 mt-2">
+                    <a href="{{ url_for('auth_bp.register_page') }}" class="text-primary-teal hover:underline font-bold">
+                        Зарегистрируйтесь
+                    </a>, чтобы сохранять все результаты и отслеживать прогресс!
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

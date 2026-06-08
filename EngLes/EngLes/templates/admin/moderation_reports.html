@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Жалобы на модерацию{% endblock %}
+{% block content %}
+<div class="bg-brand-beige font-cormorant min-h-screen">
+    {% include '_navbar.html' %}
+    <div class="container mx-auto px-4 py-8 pt-32">
+        <h1 class="text-3xl font-bold mb-6">Жалобы на пользователей</h1>
+        {% if reports %}
+            {% for r in reports %}
+            <div class="bg-white rounded-lg shadow p-6 mb-4">
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <p><strong>Жалоба №{{ r.id }}</strong></p>
+                        <p><strong>От кого:</strong> {{ r.reporter_username }}</p>
+                        <p><strong>На кого:</strong> {{ r.reported_username }}</p>
+                        <p><strong>Причина:</strong> {{ r.reason }}</p>
+                        <p><strong>Дата:</strong> {{ r.created_at[:16] if r.created_at else '—' }}</p>
+                    </div>
+                    <div>
+                        <p><strong>Статус нарушителя:</strong> 
+                            {% if r.reported_is_banned %}
+                                <span class="text-red-600 font-bold">Заблокирован</span>
+                            {% else %}
+                                <span class="text-green-600">Активен</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>Предупреждений:</strong> {{ r.reported_warnings or 0 }} из 3</p>
+                    </div>
+                </div>
+
+                <div class="mt-4 border-t pt-4">
+                    <form method="POST" action="{{ url_for('admin_bp.resolve_report_action', report_id=r.id) }}" 
+                          class="flex flex-wrap items-center gap-4">
+                        <select name="action" required class="border p-2 rounded bg-white">
+                            <option value="">Выберите действие</option>
+                            <option value="warning">⚠️ Выдать предупреждение</option>
+                            <option value="ban">🔒 Заблокировать пользователя</option>
+                        </select>
+                        <input type="text" name="note" placeholder="Комментарий администратора" 
+                               class="border p-2 rounded flex-grow min-w-[200px]" required>
+                        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                            Применить
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="bg-white rounded-lg shadow p-6 text-center">
+                <p class="text-gray-500">Нет нерассмотренных жалоб.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Регистрация - EngLes{% endblock %}
+
+{% block content %}
+<div class="bg-brand-beige font-cormorant min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-lg p-8 space-y-8">
+        
+        <div>
+            <h2 class="text-3xl font-bold text-center text-black">
+                Создать аккаунт
+            </h2>
+            <p class="mt-2 text-center text-gray-600 text-xl">
+                Заполните данные для регистрации
+            </p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="space-y-2">
+                    {% for category, message in messages %}
+                        <div class="p-3 rounded-lg text-center text-xl 
+                                    {% if category == 'error' %} bg-red-100 text-red-700 border border-red-300
+                                    {% else %} bg-green-100 text-green-700 border border-green-300 {% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <form class="mt-8 space-y-6" method="POST">
+            <div class="space-y-4">
+                <div>
+                    <label for="username" class="text-xl text-black">Имя пользователя</label>
+                    <input id="username" name="username" type="text" required
+                           class="w-full px-4 py-3 mt-2 bg-white border border-gray-300 rounded-lg text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-red focus:border-brand-red text-xl"
+                           placeholder="Введите имя пользователя"
+                           value="{{ request.form.username if request.form }}">
+                </div>
+                <div>
+                    <label for="email" class="text-xl text-black">Email</label>
+                    <input id="email" name="email" type="email" required
+                           class="w-full px-4 py-3 mt-2 bg-white border border-gray-300 rounded-lg text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-red focus:border-brand-red text-xl"
+                           placeholder="Введите email"
+                           value="{{ request.form.email if request.form }}">
+                </div>
+                <div>
+                    <label for="password" class="text-xl text-black">Пароль</label>
+                    <input id="password" name="password" type="password" required
+                           class="w-full px-4 py-3 mt-2 bg-white border border-gray-300 rounded-lg text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-red focus:border-brand-red text-xl"
+                           placeholder="Введите пароль">
+                </div>
+                <div>
+                    <label for="confirm_password" class="text-xl text-black">Подтвердите пароль</label>
+                    <input id="confirm_password" name="confirm_password" type="password" required
+                           class="w-full px-4 py-3 mt-2 bg-white border border-gray-300 rounded-lg text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-red focus:border-brand-red text-xl"
+                           placeholder="Повторите пароль">
+                </div>
+            </div>
+
+            <div>
+                <button type="submit"
+                        class="w-full py-3 text-xl font-semibold text-white bg-brand-red rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-red transition-colors">
+                    Зарегистрироваться
+                </button>
+            </div>
+        </form>
+
+        <p class="mt-6 text-xl text-center text-gray-600">
+            Уже есть аккаунт?
+            <a href="{{ url_for('auth_bp.login_page') }}" class="font-medium text-brand-red hover:text-red-700">
+                Войти
+            </a>
+        </p>
+
+    </div>
+</div>
+{% endblock %}

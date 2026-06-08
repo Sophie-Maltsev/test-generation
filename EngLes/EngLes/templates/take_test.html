@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Прохождение теста{% endblock %}
+{% block content %}
+<div class="min-h-screen" style="background-color: #f7e9e3;">
+    {% include '_navbar.html' %}
+
+    <div class="p-8 pt-16">
+        <div class="max-w-4xl mx-auto">
+            <h2 class="text-[48px] leading-[58px] text-black mb-8">Тест № {{ test_instance_id }}</h2>
+            
+            <form method="POST" action="{{ url_for('quiz_bp.submit_test_action', test_instance_id=test_instance_id) }}" 
+                  class="space-y-8">
+                {% for question in questions_with_answers %}
+                <div class="question-block bg-white rounded-lg shadow-lg p-6">
+                    <h4 class="text-[32px] leading-[39px] text-black mb-4">
+                        {{ loop.index }}. {{ question.question_text }}
+                    </h4>
+                    {% if question.topic %}
+                        <small class="text-[18px] text-gray-600">Тема: {{ question.topic }}</small>
+                    {% endif %}
+                    <ul class="answers-list space-y-3 mt-4">
+                        {% for answer in question.answers %}
+                        <li class="flex items-center">
+                            <input type="checkbox"
+                                   name="answer_{{ question.id }}_{{ answer.id }}"
+                                   value="{{ answer.id }}"
+                                   id="answer_{{ question.id }}_{{ answer.id }}"
+                                   class="mr-3">
+                            <label for="answer_{{ question.id }}_{{ answer.id }}" 
+                                   class="text-[24px] leading-[29px] text-black cursor-pointer">
+                                {{ answer.answer_text }}
+                            </label>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+                
+                <button type="submit" 
+                        class="w-full bg-brand-khaki border border-black/45 rounded-[50px] px-8 py-4 text-[24px] leading-[29px] text-black hover:bg-opacity-80">
+                    Завершить тест и узнать результат
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

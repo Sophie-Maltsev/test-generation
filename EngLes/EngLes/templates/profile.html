@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Личный кабинет - EngLes{% endblock %}
+
+{% block content %}
+<div class="bg-brand-beige font-cormorant min-h-screen">
+    {% include '_navbar.html' %}
+
+    <div class="container mx-auto px-4 py-8 pt-16">
+        <h1 class="text-4xl font-bold text-center text-black mb-8">Личный кабинет</h1>
+        
+        <div class="bg-white rounded-2xl shadow-lg p-8 max-w-2xl mx-auto">
+            <div class="text-center mb-6">
+                {% if user_avatar_url %}
+                    <img src="{{ user_avatar_url }}" 
+                         class="w-24 h-24 rounded-full mx-auto mb-4 object-cover border-2 border-brand-red" 
+                         alt="Аватар {{ session.username }}">
+                {% else %}
+                    <div class="w-24 h-24 bg-brand-red rounded-full mx-auto mb-4 flex items-center justify-center text-white text-2xl">
+                        {{ session.username[0] if session.username else 'U' }}
+                    </div>
+                {% endif %}
+                <h2 class="text-2xl font-bold text-black">{{ session.username if session.username else 'Пользователь' }}</h2>
+                <p class="text-gray-600">Статус: {{ get_user_rank(session.user_id) }}</p>
+            </div>
+
+            <div class="space-y-6">
+                <!-- Блок статистики -->
+                <div class="border-t border-gray-200 pt-6">
+                    <h3 class="text-xl font-bold text-black mb-4">Статистика</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="text-center p-4 bg-brand-beige rounded-lg">
+                            <p class="text-2xl font-bold text-brand-red">{{ statistics.total_tests }}</p>
+                            <p class="text-gray-600">Пройдено тестов</p>
+                        </div>
+                        <div class="text-center p-4 bg-brand-beige rounded-lg">
+                            <p class="text-2xl font-bold text-brand-red">{{ statistics.average_score }}%</p>
+                            <p class="text-gray-600">Средний результат</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-gray-200 pt-6">
+                    <h3 class="text-xl font-bold text-black mb-4">Смена аватарки</h3>
+                    <form method="POST" action="{{ url_for('auth_bp.upload_avatar') }}" enctype="multipart/form-data" class="space-y-4">
+                        <div>
+                            <input type="file" 
+                                   name="avatar" 
+                                   accept="image/*" 
+                                   required
+                                   class="w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand-red file:text-white hover:file:bg-red-700">
+                        </div>
+                        <button type="submit" 
+                                class="w-full py-3 text-center bg-brand-red text-white rounded-lg hover:bg-red-700 transition-colors">
+                            Загрузить аватар
+                        </button>
+                        <p class="text-gray-500 text-sm text-center">Максимальный размер: 5MB. Разрешенные форматы: JPG, PNG, GIF, WebP.</p>
+                    </form>
+                </div>
+
+                {% if statistics.recent_attempts %}
+                <div class="border-t border-gray-200 pt-6">
+                    <h3 class="text-xl font-bold text-black mb-4">Последние попытки</h3>
+                    <div class="space-y-3">
+                        {% for attempt in statistics.recent_attempts %}
+                        <a href="{{ url_for('auth_bp.attempt_details_page', attempt_id=attempt.id) }}" 
+                           class="flex justify-between items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer border border-transparent hover:border-brand-red">
+                            <div>
+                                <p class="text-black font-medium">Тест #{{ attempt.test_instance_id }}</p>
+                                <p class="text-gray-600 text-sm"><span class="local-time" data-utc="{{ attempt.attempt_timestamp.replace(' ', 'T') }}Z">загрузка...</span></p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-black font-bold">{{ attempt.score }}/{{ attempt.total_questions_in_test }}</p>
+                                <p class="text-gray-600 text-sm">
+                                    {{ (attempt.score / attempt.total_questions_in_test * 100) | round(1) }}%
+                                </p>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if topic_stats %}
+                <div class="border-t border-gray-200 pt-6 mt-6">
+                    <h3 class="text-xl font-bold text-black mb-4">Статистика по темам обучения</h3>
+                    <div class="space-y-3">
+                        {% for stat in topic_stats %}
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-bold text-lg">{{ stat.topic_name }}</h4>
+                            <div class="grid grid-cols-3 gap-2 mt-2 text-sm">
+                                <div>Тестов: <span class="font-bold">{{ stat.tests_count }}</span></div>
+                                <div>Средний балл: <span class="font-bold">{{ stat.avg_score }}%</span></div>
+                                <div>Лучший: <span class="font-bold">{{ stat.best_score }}%</span></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="border-t border-gray-200 pt-6">
+                    <h3 class="text-xl font-bold text-black mb-4">Действия</h3>
+                    <div class="space-y-3">
+                        <a href="{{ url_for('quiz_bp.start_new_test_page') }}" 
+                           class="block w-full py-3 text-center bg-brand-red text-white rounded-lg hover:bg-red-700 transition-colors">
+                            Начать новый тест
+                        </a>
+                        <a href="{{ url_for('admin_bp.manage_questions_page') }}" 
+                           class="block w-full py-3 text-center bg-brand-khaki border border-gray-300 rounded-lg hover:bg-opacity-80 transition-colors">
+                            Управление вопросами
+                        </a>
+                        <a href="{{ url_for('auth_bp.logout') }}" 
+                           class="block w-full py-3 text-center bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors border border-gray-300">
+                            Выйти из аккаунта
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.local-time').forEach(el => {
+        const utc = el.getAttribute('data-utc');
+        if (utc) {
+            el.textContent = new Date(utc).toLocaleString();
+        } else {
+            el.textContent = '—';
+        }
+    });
+</script>
+{% endblock %}

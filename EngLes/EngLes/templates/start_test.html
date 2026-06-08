@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Начать новый тест{% endblock %}
+{% block content %}
+<div class="min-h-screen" style="background-color: #f7e9e3;">
+    {% include '_navbar.html' %}
+
+    <div class="p-8 pt-16 max-w-2xl mx-auto">
+        <h1 class="text-4xl font-bold text-black mb-8 text-center">Собрать тест</h1>
+        
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            {% if topics_by_class %}
+            <form method="POST" action="{{ url_for('quiz_bp.generate_test_action') }}" id="test-form">
+                <div id="selected-topics-container" class="space-y-4 mb-6">
+                </div>
+                
+                <button type="button" id="add-topic-btn" class="mb-6 bg-brand-khaki border border-black/45 rounded-full px-6 py-3 text-lg hover:bg-opacity-80">
+                    + Добавить тему
+                </button>
+                
+                <div class="border-t pt-6">
+                    <button type="submit" class="w-full bg-brand-red text-white px-8 py-3 rounded-full text-lg">
+                        Сгенерировать тест
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <div class="text-center py-8">
+                <p class="text-xl text-gray-600 mb-4">Нет доступных тем для создания теста.</p>
+                {% if session.user_id %}
+                    <a href="{{ url_for('admin_bp.add_question_page') }}" class="inline-block bg-brand-red text-white px-6 py-2 rounded-full">Добавить вопрос</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if topics_by_class %}
+<script>
+    var topicsData = {{ topics_json | safe }};
+    var topicQuestionCounts = {{ topic_question_counts | tojson }};
+
+    var topicCounter = 0;
+
+    function createTopicSelector(selectedTopicId, questionCount) {
+        selectedTopicId = selectedTopicId || '';
+        questionCount = questionCount || 1;
+        var index = topicCounter++;
+        var div = document.createElement('div');
+        div.className = 'topic-selector border rounded-lg p-4 bg-gray-50';
+        
+        var optionsHtml = '<option value="">-- Выберите тему --</option>';
+        for (var cls in topicsData) {
+            if (topicsData.hasOwnProperty(cls)) {
+                optionsHtml += '<optgroup label="' + cls + '">';
+                var topics = topicsData[cls];
+                for (var j = 0; j < topics.length; j++) {
+                    var topic = topics[j];
+                    var selected = (topic.id == selectedTopicId) ? 'selected' : '';
+                    optionsHtml += '<option value="' + topic.id + '" ' + selected + '>' + topic.name + ' (доступно: ' + topic.question_count + ')</option>';
+                }
+                optionsHtml += '</optgroup>';
+            }
+        }
+        
+        div.innerHTML = '<div class="flex flex-wrap items-end gap-4">' +
+            '<div class="flex-1 min-w-[200px]">' +
+                '<label class="block text-sm font-medium text-gray-700 mb-1">Тема</label>' +
+                '<select name="topic_' + index + '" class="topic-select w-full px-3 py-2 border rounded-lg" required>' + optionsHtml + '</select>' +
+            '</div>' +
+            '<div class="w-32">' +
+                '<label class="block text-sm font-medium text-gray-700 mb-1">Вопросов</label>' +
+                '<input type="number" name="count_' + index + '" value="' + questionCount + '" min="1" class="question-count w-full px-3 py-2 border rounded-lg" required>' +
+            '</div>' +
+            '<button type="button" class="remove-topic-btn text-red-500 hover:text-red-700 text-sm pb-2">Удалить</button>' +
+        '</div>' +
+        '<p class="text-sm text-gray-500 mt-2 available-hint"></p>';
+        
+        var select = div.querySelector('.topic-select');
+        var countInput = div.querySelector('.question-count');
+        var hint = div.querySelector('.available-hint');
+        
+        function updateHint() {
+            var topicId = select.value;
+            if (topicId) {
+                var available = topicQuestionCounts[topicId] || 0;
+                hint.textContent = 'Доступно вопросов: ' + available;
+                countInput.max = available;
+                if (parseInt(countInput.value) > available) {
+                    countInput.value = available || 1;
+                }
+            } else {
+                hint.textContent = '';
+            }
+        }
+        
+        select.addEventListener('change', updateHint);
+        countInput.addEventListener('input', function() {
+            var max = parseInt(this.max) || 999;
+            if (parseInt(this.value) > max) this.value = max;
+            if (parseInt(this.value) < 1) this.value = 1;
+        });
+        
+        updateHint();
+        
+        div.querySelector('.remove-topic-btn').addEventListener('click', function() {
+            div.remove();
+        });
+        
+        return div;
+    }
+
+    document.getElementById('add-topic-btn').addEventListener('click', function() {
+        var container = document.getElementById('selected-topics-container');
+        container.appendChild(createTopicSelector());
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var container = document.getElementById('selected-topics-container');
+        if (container) {
+            container.appendChild(createTopicSelector());
+        }
+    });
+
+    document.getElementById('test-form').addEventListener('submit', function(e) {
+        var container = document.getElementById('selected-topics-container');
+        var selectors = container ? container.querySelectorAll('.topic-selector') : [];
+        var topicsDataArray = [];
+        for (var i = 0; i < selectors.length; i++) {
+            var selector = selectors[i];
+            var select = selector.querySelector('.topic-select');
+            var countInput = selector.querySelector('.question-count');
+            if (select.value) {
+                topicsDataArray.push({
+                    topic_id: select.value,
+                    count: countInput.value
+                });
+            }
+        }
+        
+        if (topicsDataArray.length === 0) {
+            e.preventDefault();
+            alert('Выберите хотя бы одну тему.');
+            return;
+        }
+        
+        var hiddenInput = document.createElement('input');
+        hiddenInput.type = 'hidden';
+        hiddenInput.name = 'topics_data';
+        hiddenInput.value = JSON.stringify(topicsDataArray);
+        this.appendChild(hiddenInput);
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Модерация тем{% endblock %}
+{% block content %}
+<div class="bg-brand-beige font-cormorant min-h-screen">
+    {% include '_navbar.html' %}
+    <div class="container mx-auto px-4 py-8 pt-32">
+        <h1 class="text-3xl font-bold mb-6">Темы на модерацию</h1>
+        {% if topics %}
+            {% for t in topics %}
+            <div class="bg-white rounded-lg shadow p-6 mb-4">
+                <p><strong>Название темы:</strong> {{ t.name }}</p>
+                <p><strong>Класс:</strong> {{ t.class_name }}</p>
+                <p><strong>Описание:</strong> {{ t.description or '—' }}</p>
+                <p><strong>Автор:</strong> {{ t.creator_username }} ({{ t.creator_email }})</p>
+                <p><strong>Создана:</strong> {{ t.created_at[:16] if t.created_at else '—' }}</p>
+                <div class="mt-4 flex flex-wrap items-center gap-4">
+                    <form method="POST" action="{{ url_for('admin_bp.approve_topic_action', topic_id=t.id) }}" style="display:inline;">
+                        <button type="submit" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 transition">✅ Одобрить</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin_bp.reject_topic_action', topic_id=t.id) }}" style="display:inline;" onsubmit="return confirmReject()">
+                        <input type="text" name="reason" placeholder="Причина отклонения" required class="border p-1 rounded">
+                        <button type="submit" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition">❌ Отклонить</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>Нет тем на модерацию.</p>
+        {% endif %}
+    </div>
+</div>
+<script>
+function confirmReject() {
+    return confirm('Вы уверены, что хотите отклонить эту тему?');
+}
+</script>
+{% endblock %}

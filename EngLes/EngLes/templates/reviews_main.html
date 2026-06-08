@@ -1,0 +1,505 @@
+{% extends 'base.html' %}
+
+{% block title %}Отзывы - EngLes{% endblock %}
+
+{% block content %}
+<div class="bg-brand-beige font-cormorant min-h-screen">
+    {% include '_navbar.html' %}
+
+    <div class="container mx-auto px-4 py-8 pt-16">
+        <div class="max-w-6xl mx-auto">
+            <div class="mb-8 text-center">
+                <h1 class="text-4xl md:text-5xl font-bold text-black mb-4">Отзывы</h1>
+                <p class="text-xl text-gray-700 mb-6">Что говорят наши пользователи</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white rounded-2xl shadow-lg p-6 text-center">
+                        <div class="text-3xl font-bold text-brand-red mb-2">{{ stats.total_reviews }}</div>
+                        <div class="text-gray-600">Всего отзывов</div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-lg p-6 text-center">
+                        <div class="text-3xl font-bold text-brand-red mb-2">
+                            {{ "%.1f"|format(stats.avg_rating) if stats.avg_rating else "0.0" }}
+                        </div>
+                        <div class="text-gray-600">Средняя оценка</div>
+                        <div class="text-yellow-500 text-lg mt-2">
+                            {% for i in range(5) %}
+                                {% if stats.avg_rating and i < stats.avg_rating|int %}
+                                    ★
+                                {% else %}
+                                    ☆
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-lg p-6 text-center">
+                        <div class="text-3xl font-bold text-brand-red mb-2">{{ stats.unique_users }}</div>
+                        <div class="text-gray-600">Пользователей оставили отзыв</div>
+                    </div>
+                </div>
+            </div>
+
+            {% if session.user_id %}
+                {% if not user_review %}
+                    <div class="bg-white rounded-2xl shadow-lg p-8 mb-8">
+                        <h3 class="text-2xl font-bold text-black mb-6">Оставьте ваш отзыв</h3>
+                        <form method="POST" action="{{ url_for('review_bp.add_review_action') }}">
+                            <div class="mb-6">
+                                <label class="block text-lg text-black mb-3">Ваша оценка:</label>
+                                <div class="flex space-x-2 mb-4" id="rating-stars">
+                                    {% for i in range(5, 0, -1) %}
+                                        <input type="radio" id="star{{ i }}" name="rating" value="{{ i }}" 
+                                               class="hidden" {% if i == 5 %}checked{% endif %}>
+                                        <label for="star{{ i }}" class="text-3xl cursor-pointer text-gray-300 hover:text-yellow-500 transition-colors" 
+                                               data-rating="{{ i }}">★</label>
+                                    {% endfor %}
+                                </div>
+                                <div class="text-gray-600 text-sm" id="rating-text">Отлично</div>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <label class="block text-lg text-black mb-3">Текст отзыва:</label>
+                                <textarea name="content" rows="4" 
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-red focus:border-brand-red"
+                                          placeholder="Оставить свой отзыв..." 
+                                          required></textarea>
+                                <div class="text-gray-500 text-sm mt-2">Минимум 10 символов</div>
+                            </div>
+                            
+                            <button type="submit" 
+                                    class="bg-brand-red text-white px-8 py-3 rounded-full text-lg font-bold hover:bg-red-700 transition-colors">
+                                Опубликовать отзыв
+                            </button>
+                        </form>
+                    </div>
+                {% else %}
+                    <div class="bg-green-50 border border-green-200 rounded-2xl p-6 mb-8 text-center">
+                        <div class="text-green-600 text-2xl mb-4">✓</div>
+                        <h3 class="text-xl font-bold text-green-800 mb-2">Спасибо за ваш отзыв!</h3>
+                        <p class="text-green-700">Вы уже оставили отзыв на наш сервис.</p>
+                        <form method="POST" action="{{ url_for('review_bp.delete_review_action', review_id=user_review.id) }}" 
+                              class="mt-4" onsubmit="return confirm('Удалить ваш отзыв?')">
+                            <button type="submit" class="text-red-600 hover:text-red-800 text-sm">
+                                Удалить мой отзыв
+                            </button>
+                        </form>
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="bg-gradient-to-r from-brand-red to-red-700 rounded-2xl p-8 mb-8 text-center text-white">
+                    <h3 class="text-2xl font-bold mb-4">Хотите оставить отзыв?</h3>
+                    <p class="mb-6 opacity-90">Войдите или зарегистрируйтесь, чтобы поделиться своим мнением!</p>
+                    <div class="flex justify-center space-x-4">
+                        <a href="{{ url_for('auth_bp.login_page') }}" 
+                           class="bg-white text-brand-red px-8 py-3 rounded-full text-lg font-bold hover:bg-gray-100 transition-colors">
+                            Войти
+                        </a>
+                        <a href="{{ url_for('auth_bp.register_page') }}" 
+                           class="bg-transparent border-2 border-white text-white px-8 py-3 rounded-full text-lg font-bold hover:bg-white/10 transition-colors">
+                            Регистрация
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="space-y-8">
+                {% if reviews_data.reviews %}
+                    {% for review in reviews_data.reviews %}
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                        <div class="p-6 border-b border-gray-100">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    {% if review.avatar_filename %}
+                                        <img src="{{ url_for('static', filename='avatars/' + review.avatar_filename) }}" 
+                                             class="w-12 h-12 rounded-full mr-4 border-2 border-gray-200 object-cover">
+                                    {% else %}
+                                        <div class="w-12 h-12 bg-brand-red rounded-full flex items-center justify-center text-white text-lg font-bold mr-4">
+                                            {{ review.username[0] if review.username else 'U' }}
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <h4 class="font-bold text-black text-lg">{{ review.username }}</h4>
+                                        <div class="flex items-center">
+                                            <div class="text-yellow-500 mr-2">{{ review.stars }}</div>
+                                            <span class="text-gray-500 text-sm">{{ review.created_at[:16] }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                {% if session.user_id == review.user_id %}
+                                <form method="POST" action="{{ url_for('review_bp.delete_review_action', review_id=review.id) }}" 
+                                      onsubmit="return confirm('Удалить этот отзыв?')">
+                                    <button type="submit" class="text-gray-400 hover:text-red-600 transition-colors">
+                                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                        </svg>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="p-6">
+                            <p class="text-gray-800 text-lg leading-relaxed">{{ review.content }}</p>
+                        </div>
+                        
+                        <div class="bg-gray-50 p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h5 class="font-bold text-black">Комментарии ({{ review.comment_count }})</h5>
+                            {% if session.user_id %}
+                            <button type="button" 
+                                    class="toggle-comment-form-btn text-brand-red hover:text-red-700 font-medium" 
+                                    data-review-id="{{ review.id }}">
+                                + Добавить комментарий
+                            </button>
+                            {% endif %}
+                        </div>
+    
+                        <div id="comment-form-{{ review.id }}" class="hidden mb-4">
+                            <form method="POST" 
+                                  action="{{ url_for('review_bp.add_comment_action', review_id=review.id) }}" 
+                                  class="comment-form" 
+                                  data-review-id="{{ review.id }}">
+                                <textarea name="content" 
+                                          rows="2" 
+                                          class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-3 focus:ring-2 focus:ring-brand-red focus:border-brand-red"
+                                          placeholder="Напишите ваш комментарий..." 
+                                          required></textarea>
+                                <div class="flex justify-end space-x-3">
+                                    <button type="button" 
+                                            class="cancel-comment-btn px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+                                            data-review-id="{{ review.id }}">
+                                        Отмена
+                                    </button>
+                                    <button type="submit" 
+                                            class="bg-brand-red text-white px-6 py-2 rounded-full hover:bg-red-700 transition-colors">
+                                            Отправить
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+    
+                        <div id="comments-{{ review.id }}" class="space-y-4">
+                            </div>
+    
+                        {% if review.comment_count > 0 %}
+                        <button type="button" 
+                                class="load-comments-btn mt-4 text-brand-red hover:text-red-700 font-medium transition-colors" 
+                                data-review-id="{{ review.id }}" 
+                                id="load-comments-{{ review.id }}">
+                            Показать комментарии
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    
+                    {% if reviews_data.total_pages > 1 %}
+                    <div class="flex justify-center mt-8">
+                        <div class="flex space-x-2">
+                            {% if reviews_data.page > 1 %}
+                            <a href="{{ url_for('review_bp.reviews_main_page', page=reviews_data.page-1) }}" 
+                               class="w-10 h-10 bg-white border border-gray-300 rounded-full flex items-center justify-center hover:bg-gray-50">
+                                ←
+                            </a>
+                            {% endif %}
+                            
+                            {% for p in range(1, reviews_data.total_pages + 1) %}
+                                {% if p == reviews_data.page %}
+                                    <span class="w-10 h-10 bg-brand-red text-white rounded-full flex items-center justify-center">
+                                        {{ p }}
+                                    </span>
+                                {% elif p >= reviews_data.page - 2 and p <= reviews_data.page + 2 %}
+                                    <a href="{{ url_for('review_bp.reviews_main_page', page=p) }}" 
+                                       class="w-10 h-10 bg-white border border-gray-300 rounded-full flex items-center justify-center hover:bg-gray-50">
+                                        {{ p }}
+                                    </a>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if reviews_data.page < reviews_data.total_pages %}
+                            <a href="{{ url_for('review_bp.reviews_main_page', page=reviews_data.page+1) }}" 
+                               class="w-10 h-10 bg-white border border-gray-300 rounded-full flex items-center justify-center hover:bg-gray-50">
+                                →
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                {% else %}
+                    <div class="bg-white rounded-2xl shadow-lg p-12 text-center">
+                        <div class="text-6xl mb-6">📝</div>
+                        <h3 class="text-2xl font-bold text-gray-700 mb-4">Отзывов пока нет</h3>
+                        <p class="text-gray-600 mb-8">Будьте первым, кто поделится своим мнением о EngLes!</p>
+                        {% if not session.user_id %}
+                        <a href="{{ url_for('auth_bp.register_page') }}" 
+                           class="inline-block bg-brand-red text-white rounded-full px-8 py-3 text-lg hover:bg-red-700 transition-colors">
+                            Присоединиться и оставить отзыв
+                        </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ratingStars = document.querySelectorAll('#rating-stars label');
+    const ratingText = document.getElementById('rating-text');
+    const ratingInputs = document.querySelectorAll('#rating-stars input');
+    
+    const ratingLabels = {
+        1: 'Ужасно',
+        2: 'Плохо',
+        3: 'Нормально',
+        4: 'Хорошо',
+        5: 'Отлично'
+    };
+    
+    ratingStars.forEach(star => {
+        star.addEventListener('click', function() {
+            const rating = this.getAttribute('data-rating');
+            
+            ratingText.textContent = ratingLabels[rating];
+            
+            ratingStars.forEach(s => {
+                const sRating = s.getAttribute('data-rating');
+                if (sRating <= rating) {
+                    s.classList.remove('text-gray-300');
+                    s.classList.add('text-yellow-500');
+                } else {
+                    s.classList.remove('text-yellow-500');
+                    s.classList.add('text-gray-300');
+                }
+            });
+        });
+    });
+
+    document.querySelectorAll('.toggle-comment-form-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const reviewId = this.getAttribute('data-review-id');
+            toggleCommentForm(reviewId);
+        });
+    });
+
+    document.querySelectorAll('.cancel-comment-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const reviewId = this.getAttribute('data-review-id');
+            toggleCommentForm(reviewId);
+        });
+    });
+
+    document.querySelectorAll('.load-comments-btn').forEach(button => {
+        button.addEventListener('click', async function() {
+            const reviewId = this.getAttribute('data-review-id');
+            this.disabled = true;
+            this.textContent = 'Загрузка...';
+            await loadComments(reviewId);
+            this.disabled = false;
+            this.textContent = 'Показать комментарии';
+        });
+    });
+
+    document.querySelectorAll('.comment-form').forEach(form => {
+        let isSubmitting = false; 
+        
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (isSubmitting) {
+                console.log('Запрос уже отправляется...');
+                return;
+            }
+            
+            isSubmitting = true;
+            
+            const formData = new FormData(this);
+            const reviewId = this.getAttribute('data-review-id');
+            
+            const submitButton = this.querySelector('button[type="submit"]');
+            const originalText = submitButton.textContent;
+            submitButton.textContent = 'Отправка...';
+            submitButton.disabled = true;
+            
+            try {
+                const response = await fetch(this.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.querySelector('textarea').value = '';
+                    toggleCommentForm(reviewId);
+                    
+                    showNotification('Комментарий добавлен!', 'success');
+                    
+                    await loadComments(reviewId);
+                } else {
+                    showNotification(data.error || 'Ошибка', 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка соединения', 'error');
+            } finally {
+                submitButton.textContent = originalText;
+                submitButton.disabled = false;
+                isSubmitting = false;
+            }
+        });
+    });
+
+    document.querySelectorAll('#rating-stars input:checked').forEach(input => {
+        const label = document.querySelector(`label[for="${input.id}"]`);
+        if (label) {
+            label.click();
+        }
+    });
+});
+
+function toggleCommentForm(reviewId) {
+    const form = document.getElementById(`comment-form-${reviewId}`);
+    const button = document.querySelector(`.toggle-comment-form-btn[data-review-id="${reviewId}"]`);
+    
+    if (form.classList.contains('hidden')) {
+        form.classList.remove('hidden');
+        if (button) button.textContent = 'Скрыть форму';
+    } else {
+        form.classList.add('hidden');
+        if (button) button.textContent = '+ Добавить комментарий';
+    }
+}
+
+async function loadComments(reviewId) {
+    try {
+        const response = await fetch(`/reviews/${reviewId}/comments`);
+        const comments = await response.json();
+        
+        const container = document.getElementById(`comments-${reviewId}`);
+        const loadButton = document.getElementById(`load-comments-${reviewId}`);
+        
+        if (comments.length > 0) {
+            container.innerHTML = '';
+            
+            const uniqueComments = [];
+            const seenIds = new Set();
+            
+            comments.forEach(comment => {
+                if (!seenIds.has(comment.id)) {
+                    seenIds.add(comment.id);
+                    uniqueComments.push(comment);
+                }
+            });
+            
+            uniqueComments.forEach(comment => {
+                const commentDiv = document.createElement('div');
+                commentDiv.className = 'bg-white p-4 rounded-lg border border-gray-100 mb-3';
+                commentDiv.innerHTML = `
+                    <div class="flex items-start mb-2">
+                        ${comment.avatar_filename ? 
+                            `<img src="/static/avatars/${comment.avatar_filename}" 
+                                  class="w-8 h-8 rounded-full mr-3 border border-gray-200 object-cover">` :
+                            `<div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center text-white text-sm font-bold mr-3">
+                                ${comment.username ? comment.username[0] : 'U'}
+                            </div>`
+                        }
+                        <div>
+                            <div class="font-bold text-black">${comment.username || 'Пользователь'}</div>
+                            <div class="text-gray-500 text-sm">${formatDate(comment.created_at)}</div>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mt-2">${escapeHtml(comment.content)}</p>
+                `;
+                container.appendChild(commentDiv);
+            });
+        } else {
+            container.innerHTML = '<p class="text-gray-500 text-center">Комментариев пока нет</p>';
+        }
+        
+        if (loadButton) {
+            loadButton.classList.add('hidden');
+        }
+    } catch (error) {
+        console.error('Ошибка загрузки комментариев:', error);
+        showNotification('Ошибка загрузки комментариев', 'error');
+    }
+}
+
+// Функция для форматирования даты
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+// Функция для экранирования HTML (защита от XSS)
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Функция показа уведомлений
+function showNotification(message, type = 'info') {
+    // Удаляем предыдущие уведомления
+    document.querySelectorAll('.notification-message').forEach(n => n.remove());
+    
+    const notification = document.createElement('div');
+    notification.className = `notification-message fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg text-white font-bold z-50 transition-all duration-300 ${
+        type === 'success' ? 'bg-green-500' : 
+        type === 'error' ? 'bg-red-500' : 
+        'bg-blue-500'
+    }`;
+    notification.textContent = message;
+    notification.style.transform = 'translateY(-20px)';
+    notification.style.opacity = '0';
+    
+    document.body.appendChild(notification);
+    
+    // Анимация появления
+    setTimeout(() => {
+        notification.style.transform = 'translateY(0)';
+        notification.style.opacity = '1';
+    }, 10);
+    
+    // Автоматическое скрытие через 3 секунды
+    setTimeout(() => {
+        notification.style.opacity = '0';
+        notification.style.transform = 'translateY(-20px)';
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.remove();
+            }
+        }, 300);
+    }, 3000);
+}
+
+// Дополнительно: Добавьте CSS для блокировки кнопок при отправке
+const style = document.createElement('style');
+style.textContent = `
+    button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    .hidden {
+        display: none !important;
+    }
+    
+    .notification-message {
+        pointer-events: none;
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

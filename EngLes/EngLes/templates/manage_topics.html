@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Управление темами{% endblock %}
+{% block content %}
+<div class="min-h-screen" style="background-color: #f7e9e3;">
+    {% include '_navbar.html' %}
+
+    <div class="container mx-auto px-4 py-8 pt-32">
+        <h1 class="text-4xl font-bold text-primary-dark mb-8">Управление темами</h1>
+
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <h2 class="text-2xl font-bold mb-4">Добавить новую тему</h2>
+            <form method="POST" action="{{ url_for('admin_bp.add_topic_action') }}">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input type="text" name="name" placeholder="Название темы" required class="border p-2 rounded">
+                    <select name="class_id" required class="border p-2 rounded" {% if not is_admin %}disabled{% endif %}>
+                        <option value="">Выберите класс</option>
+                        {% for cls in classes %}
+                        <option value="{{ cls.id }}">{{ cls.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="description" placeholder="Описание (необязательно)" class="border p-2 rounded">
+                </div>
+                <button type="submit" class="mt-4 bg-primary-teal text-primary-dark px-6 py-2 rounded-full">Добавить</button>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg overflow-x-auto">
+            <table id="topics-table" class="w-full min-w-[800px]">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="p-4 text-left cursor-pointer hover:bg-gray-200" data-sort="int">ID</th>
+                        <th class="p-4 text-left cursor-pointer hover:bg-gray-200" data-sort="string">Название</th>
+                        <th class="p-4 text-left cursor-pointer hover:bg-gray-200" data-sort="string">Класс</th>
+                        <th class="p-4 text-left cursor-pointer hover:bg-gray-200" data-sort="string">Описание</th>
+                        {% if is_admin %}
+                        <th class="p-4 text-left cursor-pointer hover:bg-gray-200" data-sort="string">Создатель</th>
+                        {% endif %}
+                        <th class="p-4 text-left cursor-pointer hover:bg-gray-200" data-sort="string">Статус</th>
+                        <th class="p-4 text-left">Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    {% for topic in topics %}
+                    <tr class="border-t hover:bg-gray-50">
+                        <td class="p-4">{{ topic.id }}</td>
+                        <td class="p-4">{{ topic.name }}</td>
+                        <td class="p-4">{{ topic.class_name }}</td>
+                        <td class="p-4">{{ topic.description or '' }}</td>
+                        {% if is_admin %}
+                        <td class="p-4">{{ topic.created_by_username or '—' }}</td>
+                        {% endif %}
+                        <td class="p-4">
+                            {% if topic.status == 'pending' %}
+                                <span class="text-yellow-600 font-semibold">⏳ На модерации</span>
+                            {% elif topic.status == 'approved' %}
+                                <span class="text-green-600 font-semibold">✅ Одобрено</span>
+                            {% elif topic.status == 'rejected' %}
+                                <span class="text-red-600 font-semibold">❌ Отклонено</span>
+                            {% else %}
+                                <span class="text-gray-500">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4">
+                            {% if is_admin or topic.created_by == session.user_id %}
+                                <button class="edit-topic-btn text-primary-dark mr-2" data-id="{{ topic.id }}" data-name="{{ topic.name|e }}" data-class-id="{{ topic.class_id }}" data-description="{{ topic.description|e|default('') }}">Редактировать</button>
+                                <form method="POST" action="{{ url_for('admin_bp.delete_topic_action', topic_id=topic.id) }}" class="inline" onsubmit="return confirm('Удалить тему? Вопросы с этой темой останутся без темы.')">
+                                    <button type="submit" class="text-red-600">Удалить</button>
+                                </form>
+                            {% else %}
+                                <span class="text-gray-400 italic">Нет прав</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="urls-data" 
+     data-edit-url="{{ url_for('admin_bp.edit_topic_action', topic_id=0) }}"
+     data-is-admin="{{ 'true' if is_admin else 'false' }}"
+     style="display: none;"></div>
+
+<script>
+    (function() {
+        const tbody = document.getElementById('table-body');
+        const headers = document.querySelectorAll('#topics-table thead th[data-sort]');
+        let currentRows = Array.from(tbody.querySelectorAll('tr'));
+        
+        function sortTable(columnIndex, type) {
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            const direction = tbody.getAttribute('data-sort-dir') === 'asc' ? 'desc' : 'asc';
+            
+            rows.sort((a, b) => {
+                let aVal = a.children[columnIndex].innerText.trim();
+                let bVal = b.children[columnIndex].innerText.trim();
+                
+                if (type === 'int') {
+                    aVal = parseInt(aVal, 10);
+                    bVal = parseInt(bVal, 10);
+                    return direction === 'asc' ? aVal - bVal : bVal - aVal;
+                } else {
+                    return direction === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+                }
+            });
+            
+            rows.forEach(row => tbody.appendChild(row));
+            tbody.setAttribute('data-sort-dir', direction);
+        }
+        
+        headers.forEach((header, idx) => {
+            header.addEventListener('click', () => {
+                const type = header.getAttribute('data-sort');
+                sortTable(idx, type);
+            });
+        });
+        
+        const editTopicUrlTemplate = document.getElementById('urls-data').getAttribute('data-edit-url');
+        const isAdminFlag = document.getElementById('urls-data').getAttribute('data-is-admin') === 'true';
+        
+        document.querySelectorAll('.edit-topic-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const id = this.dataset.id;
+                const name = this.dataset.name;
+                const classId = this.dataset.classId;
+                const desc = this.dataset.description;
+                
+                let newName = prompt('Новое название темы:', name);
+                if (newName === null) return;
+                
+                let newClass = null;
+                if (isAdminFlag) {
+                    newClass = prompt('ID класса (1-Обучение, 2-Развлечение):', classId);
+                    if (newClass === null) return;
+                }
+                
+                let newDesc = prompt('Описание:', desc);
+                
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = editTopicUrlTemplate.replace('0', id);
+                
+                const inputName = document.createElement('input');
+                inputName.type = 'hidden';
+                inputName.name = 'name';
+                inputName.value = newName;
+                form.appendChild(inputName);
+                
+                if (isAdminFlag && newClass) {
+                    const inputClass = document.createElement('input');
+                    inputClass.type = 'hidden';
+                    inputClass.name = 'class_id';
+                    inputClass.value = newClass;
+                    form.appendChild(inputClass);
+                }
+                
+                const inputDesc = document.createElement('input');
+                inputDesc.type = 'hidden';
+                inputDesc.name = 'description';
+                inputDesc.value = newDesc || '';
+                form.appendChild(inputDesc);
+                
+                document.body.appendChild(form);
+                form.submit();
+            });
+        });
+    })();
+</script>
+{% endblock %}

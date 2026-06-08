@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: *;">
+    <title>{% block title %}EngLes{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}?v=3" type="image/x-icon">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=3" type="image/x-icon">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Infant:wght@400;600;700&family=Gentium+Plus:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-dark': '#0e3150',
+                        'primary-teal': '#6dc9c8',
+                        'primary-pink': '#ffc0c2',
+                        'primary-beige': '#f7e9e3',
+                        'brand-beige': '#f7e9e3',
+                        'brand-red': '#0e3150',
+                        'brand-pink': '#ffc0c2',
+                        'brand-khaki': '#6dc9c8',
+                        'brand-teal': '#88CBBE',
+                        'brand-black': '#000000',
+                    },
+                    fontFamily: {
+                        'cormorant': ['Cormorant Infant', 'serif'],
+                        'gentium': ['Gentium Plus', 'serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Gentium Plus', serif;
+            background-color: #f7e9e3;
+        }
+        h1, h2, h3, h4, .nav-bar, .font-cormorant {
+            font-family: 'Cormorant Infant', serif;
+        }
+        .nav-bar {
+            background-color: #0e3150;
+            width: 100%;
+            padding: 1.5rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .nav-item {
+            color: white;
+            font-size: 1.25rem;
+            margin-right: 2rem;
+            text-decoration: none;
+            transition: opacity 0.2s;
+        }
+        .nav-item:hover {
+            opacity: 0.8;
+            text-decoration: underline;
+        }
+        .user-widget {
+            background-color: #0e3150;
+        }
+        .btn-primary {
+            background-color: #6dc9c8;
+            color: #0e3150;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #5bb9b8;
+        }
+        .btn-secondary {
+            background-color: #ffc0c2;
+            color: #0e3150;
+        }
+        .btn-secondary:hover {
+            background-color: #f0b0b2;
+        }
+        .btn-gray {
+            background-color: #d1d5db;
+            color: #1f2937;
+        }
+        .btn-gray:hover {
+            background-color: #c0c4c9;
+        }
+    </style>
+</head>
+<body>
+    {% block content %}{% endblock %}
+
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col space-y-2" style="pointer-events: none;"></div>
+
+    <div id="flash-messages-data" data-messages='{{ get_flashed_messages(with_categories=true) | tojson }}' style="display: none;"></div>
+
+    <script>
+        function showToast(message, category = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            
+            const toast = document.createElement('div');
+            
+            let bgColor, borderColor, icon;
+            switch (category) {
+                case 'error':
+                    bgColor = 'bg-red-50';
+                    borderColor = 'border-red-600';
+                    icon = '⚠️';
+                    break;
+                case 'success':
+                    bgColor = 'bg-green-50';
+                    borderColor = 'border-green-600';
+                    icon = '✅';
+                    break;
+                case 'moderation':
+                    bgColor = 'bg-yellow-50';
+                    borderColor = 'border-yellow-600';
+                    icon = '🕒';
+                    break;
+                case 'warning':
+                    bgColor = 'bg-orange-50';
+                    borderColor = 'border-orange-600';
+                    icon = '⚠️';
+                    break;
+                default: // info
+                    bgColor = 'bg-blue-50';
+                    borderColor = 'border-blue-600';
+                    icon = 'ℹ️';
+            }
+            
+            toast.className = `${bgColor} border-l-4 ${borderColor} text-gray-700 rounded-lg shadow-md p-4 flex items-start space-x-3 transition-all duration-300 transform translate-x-full opacity-0`;
+            toast.style.pointerEvents = 'auto';
+            toast.innerHTML = `
+                <div class="flex-shrink-0 text-2xl">${icon}</div>
+                <div class="flex-grow text-base">${escapeHtml(message)}</div>
+                <button class="close-toast flex-shrink-0 text-gray-400 hover:text-gray-600 text-xl leading-4" onclick="this.parentElement.remove()">✕</button>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+                toast.classList.add('translate-x-0', 'opacity-100');
+            }, 10);
+            
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.classList.remove('translate-x-0', 'opacity-100');
+                    toast.classList.add('translate-x-full', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 5000);
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const hasInlineFlash = document.getElementById('inline-flash') !== null;
+            if (!hasInlineFlash) {
+                const dataDiv = document.getElementById('flash-messages-data');
+                if (dataDiv) {
+                    try {
+                        const messages = JSON.parse(dataDiv.getAttribute('data-messages'));
+                        messages.forEach(function(msg) {
+                            showToast(msg[1], msg[0]);
+                        });
+                    } catch(e) {
+                        console.warn('Ошибка парсинга flash-сообщений', e);
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

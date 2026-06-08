@@ -1,0 +1,9 @@
+<div class="nav-bar">
+    <div class="flex items-center space-x-30">
+        <a href="{{ url_for('main.main_page') }}" class="nav-item">Главная</a>
+        <a href="{{ url_for('review_bp.reviews_main_page') }}" class="nav-item">Отзывы</a>
+        <a href="{{ url_for('rating_bp.rating_main_page') }}" class="nav-item">ТОП</a>
+    </div>
+    
+    {% include '_user_widget.html' %}
+</div>
